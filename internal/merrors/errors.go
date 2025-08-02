@@ -1,0 +1,28 @@
+package merrors
+
+import (
+	"errors"
+	"net/http"
+)
+
+var (
+	ErrNotFound           = errors.New("resource not found")
+	ErrTokenExpired       = errors.New("token has expired")
+	ErrInvalidEmail       = errors.New("invalid email format")
+	ErrInvalidPassword    = errors.New("password must be at least 6 characters long")
+	ErrInvalidCredentials = errors.New("invalid email or password")
+	ErrDuplicateEmail     = errors.New("email already exists")
+)
+
+func ToHTTPStatus(err error) int {
+	switch err {
+	case ErrNotFound:
+		return http.StatusNotFound
+	case ErrInvalidPassword, ErrInvalidEmail, ErrInvalidCredentials, ErrDuplicateEmail:
+		return http.StatusBadRequest
+	case ErrTokenExpired:
+		return http.StatusUnauthorized
+	default:
+		return http.StatusInternalServerError
+	}
+}
