@@ -18,7 +18,7 @@ func NewTokenRepository(db *sql.DB) *TokenRepository {
 
 func (tr *TokenRepository) Create(userID int64, token []byte, expiryDate time.Time) error {
 	query := `
-		INSERT INTO access_tokens (user_id, token, expiry_date) 
+		INSERT INTO tokens (user_id, token, expiry_date) 
 			VALUES ($1, $2, $3)`
 	_, err := tr.db.Exec(query, userID, token, expiryDate)
 	return err
@@ -27,7 +27,7 @@ func (tr *TokenRepository) Create(userID int64, token []byte, expiryDate time.Ti
 func (tr *TokenRepository) Get(tokenBytes []byte) (*models.TokenModel, error) {
 	query := `
 		SELECT id, user_id, token,  expiry_date
-		FROM access_tokens 
+		FROM tokens 
 		WHERE  token = $1`
 	row := tr.db.QueryRow(query, tokenBytes)
 
@@ -45,7 +45,7 @@ func (tr *TokenRepository) Get(tokenBytes []byte) (*models.TokenModel, error) {
 
 func (tr *TokenRepository) Delete(id int64) error {
 	query := `
-		DELETE FROM access_tokens 
+		DELETE FROM tokens 
 		WHERE id = $1`
 	_, err := tr.db.Exec(query, id)
 	return err

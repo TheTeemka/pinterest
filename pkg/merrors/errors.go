@@ -7,6 +7,7 @@ import (
 
 var (
 	ErrNotFound           = errors.New("resource not found")
+	ErrUserNotFound       = errors.New("user not found")
 	ErrTokenExpired       = errors.New("token has expired")
 	ErrInvalidEmail       = errors.New("invalid email format")
 	ErrInvalidPassword    = errors.New("password must be at least 6 characters long")
@@ -16,7 +17,7 @@ var (
 
 func ToHTTPStatus(err error) int {
 	switch err {
-	case ErrNotFound:
+	case ErrNotFound, ErrUserNotFound:
 		return http.StatusNotFound
 	case ErrInvalidPassword, ErrInvalidEmail, ErrInvalidCredentials, ErrDuplicateEmail:
 		return http.StatusBadRequest
