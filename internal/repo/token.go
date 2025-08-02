@@ -4,8 +4,8 @@ import (
 	"database/sql"
 	"time"
 
-	"github.com/TheTeemka/pinspire/internal/merrors"
 	"github.com/TheTeemka/pinspire/internal/models"
+	"github.com/TheTeemka/pinspire/pkg/merrors"
 )
 
 type TokenRepository struct {

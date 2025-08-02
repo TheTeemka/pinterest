@@ -3,8 +3,8 @@ package handlers
 import (
 	"net/http"
 
-	"github.com/TheTeemka/pinspire/internal/merrors"
 	"github.com/TheTeemka/pinspire/internal/services"
+	"github.com/TheTeemka/pinspire/pkg/merrors"
 	"github.com/gin-gonic/gin"
 )
 

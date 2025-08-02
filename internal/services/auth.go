@@ -4,8 +4,8 @@ import (
 	"errors"
 	"regexp"
 
-	"github.com/TheTeemka/pinspire/internal/merrors"
 	"github.com/TheTeemka/pinspire/internal/repo"
+	"github.com/TheTeemka/pinspire/pkg/merrors"
 	"golang.org/x/crypto/bcrypt"
 )
 

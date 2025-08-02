@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/TheTeemka/pinspire/internal/merrors"
 	"github.com/TheTeemka/pinspire/internal/models"
 	"github.com/TheTeemka/pinspire/internal/repo"
+	"github.com/TheTeemka/pinspire/pkg/merrors"
 	"github.com/golang-jwt/jwt/v5"
 )
 

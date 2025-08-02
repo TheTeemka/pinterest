@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/TheTeemka/pinspire/internal/merrors"
 	"github.com/TheTeemka/pinspire/internal/models"
+	"github.com/TheTeemka/pinspire/pkg/merrors"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
