@@ -1,6 +1,7 @@
 package services
 
 import (
+	"encoding/base64"
 	"errors"
 	"regexp"
 
@@ -21,40 +22,41 @@ func NewAuthService(usersRepo *repo.UserRepository, tokenService *TokenService) 
 	}
 }
 
-func (au *AuthService) Login(email, password string) (string, []byte, error) {
-	if !IsValidEmail(email) {
-		return "", nil, merrors.ErrInvalidEmail
-	}
-	if len(password) < 8 {
-		return "", nil, merrors.ErrInvalidPassword
+func (au *AuthService) Login(email, password string) (string, string, error) {
+	if !IsValidEmail(email) || len(password) < 8 {
+		return "", "", merrors.ErrInvalidCredentials
 	}
 
 	user, err := au.usersRepo.GetByEmail(email)
 	if err != nil {
-		return "", nil, err
+		return "", "", err
 	}
 
 	match, err := checkPassword(password, user.PlainHash)
 	if err != nil {
-		return "", nil, err
+		return "", "", err
 	}
 	if !match {
-		return "", nil, merrors.ErrInvalidCredentials
+		return "", "", merrors.ErrInvalidCredentials
 	}
 
 	accessToken, err := au.tokenService.GenerateAccessToken(user.ID)
 	if err != nil {
-		return "", nil, err
+		return "", "", err
 	}
 	refreshToken, err := au.tokenService.GenerateRefreshToken(user.ID)
 	if err != nil {
-		return "", nil, err
+		return "", "", err
 	}
 
-	return accessToken, refreshToken, nil
+	refreshTokenStr := base64.StdEncoding.EncodeToString(refreshToken)
+	return accessToken, refreshTokenStr, nil
 }
 
 func (au *AuthService) CreateUser(name, email, password string) error {
+	if len(name) == 0 {
+		return merrors.ErrInvalidName
+	}
 	if !IsValidEmail(email) {
 		return merrors.ErrInvalidEmail
 	}
@@ -71,33 +73,39 @@ func (au *AuthService) CreateUser(name, email, password string) error {
 	return err
 }
 
-func (au *AuthService) RefreshToken(token []byte) (string, []byte, error) {
-	tokenModel, err := au.tokenService.ValidateRefreshToken(token)
+func (au *AuthService) RefreshToken(token string) (string, string, error) {
+	oldRefreshToken, err := base64.StdEncoding.DecodeString(token)
 	if err != nil {
-		return "", nil, err
+		return "", "", merrors.ErrInvalidRefreshToken
+	}
+
+	tokenModel, err := au.tokenService.ValidateRefreshToken(oldRefreshToken)
+	if err != nil {
+		return "", "", err
 	}
 
 	user, err := au.usersRepo.GetByID(tokenModel.UserID)
 	if err != nil {
-		return "", nil, err
+		return "", "", err
 	}
 
 	accessToken, err := au.tokenService.GenerateAccessToken(user.ID)
 	if err != nil {
-		return "", nil, err
+		return "", "", err
 	}
 
 	refreshToken, err := au.tokenService.GenerateRefreshToken(user.ID)
 	if err != nil {
-		return "", nil, err
+		return "", "", err
 	}
 
 	err = au.tokenService.DeleteRefreshToken(tokenModel.ID)
 	if err != nil {
-		return "", nil, err
+		return "", "", err
 	}
 
-	return accessToken, refreshToken, nil
+	refreshTokenStr := base64.StdEncoding.EncodeToString(refreshToken)
+	return accessToken, refreshTokenStr, nil
 }
 
 func hashPassword(plainPassword string) ([]byte, error) {

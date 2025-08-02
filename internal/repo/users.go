@@ -20,7 +20,7 @@ func NewUserRepository(db *sql.DB) *UserRepository {
 
 func (r *UserRepository) Create(name, email string, passwordHash []byte) error {
 	query := `
-		INSERT USER INTO users(name, email, password_hash)
+		INSERT INTO users(name, email, password_hash)
 		VALUES($1, $2, $3)`
 
 	_, err := r.db.Exec(query, name, email, passwordHash)

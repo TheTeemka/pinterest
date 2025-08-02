@@ -67,7 +67,7 @@ func (h *AuthHandler) RefreshToken(c *gin.Context) {
 		return
 	}
 
-	accessToken, refreshToken, err := h.AuthService.RefreshToken([]byte(req.RefreshToken))
+	accessToken, refreshToken, err := h.AuthService.RefreshToken(req.RefreshToken)
 	if err != nil {
 		c.JSON(merrors.ToHTTPStatus(err), gin.H{"error": err.Error()})
 		return

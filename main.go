@@ -25,9 +25,10 @@ func main() {
 
 	r := gin.Default()
 
-	r.POST("/login", authHandler.Login)
-	r.POST("/register", authHandler.Create)
-	r.POST("/refresh-token", authHandler.RefreshToken)
+	authAPI := r.Group("/api/auth")
+	authAPI.POST("/login", authHandler.Login)
+	authAPI.POST("/register", authHandler.Create)
+	authAPI.POST("/refresh-token", authHandler.RefreshToken)
 
 	slog.Info("Starting server", "port", cfg.Port)
 	err := r.Run(cfg.Port)
