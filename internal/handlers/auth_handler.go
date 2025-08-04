@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/TheTeemka/pinspire/internal/services"
@@ -32,9 +33,9 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
+	setRefreshTokenCookie(c, refreshToken)
 	c.JSON(http.StatusOK, gin.H{
-		"access_token":  accessToken,
-		"refresh_token": string(refreshToken),
+		"access_token": accessToken,
 	})
 }
 
@@ -59,22 +60,30 @@ func (h *AuthHandler) Create(c *gin.Context) {
 }
 
 func (h *AuthHandler) RefreshToken(c *gin.Context) {
-	var req struct {
-		RefreshToken string `json:"refresh_token"`
-	}
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request"})
+	refreshToken, err := c.Cookie(CookieRefreshToken)
+	if err != nil {
+		if errors.Is(err, http.ErrNoCookie) {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "missing refresh token"})
+			return
+		}
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid refresh token"})
 		return
 	}
 
-	accessToken, refreshToken, err := h.AuthService.RefreshToken(req.RefreshToken)
+	accessToken, newRefreshToken, err := h.AuthService.RefreshToken(refreshToken)
 	if err != nil {
 		c.JSON(merrors.ToHTTPStatus(err), gin.H{"error": err.Error()})
 		return
 	}
 
+	setRefreshTokenCookie(c, newRefreshToken)
 	c.JSON(http.StatusOK, gin.H{
-		"access_token":  accessToken,
-		"refresh_token": string(refreshToken),
+		"access_token": accessToken,
 	})
+}
+
+const CookieRefreshToken = "refresh_token"
+
+func setRefreshTokenCookie(c *gin.Context, refreshToken string) {
+	c.SetCookie(CookieRefreshToken, refreshToken, 3600*24*30, "/", "", false, true)
 }
