@@ -59,13 +59,31 @@ func (h *AuthHandler) Create(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "user created successfully"})
 }
 
+func (h *AuthHandler) Me(c *gin.Context) {
+	userID := c.GetInt64("user")
+	if userID == 0 {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	user, err := h.AuthService.GetUserByID(userID)
+	if err != nil {
+		c.JSON(merrors.ToHTTPStatus(err), gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, user)
+
+}
+
 func (h *AuthHandler) RefreshToken(c *gin.Context) {
 	refreshToken, err := c.Cookie(CookieRefreshToken)
 	if err != nil {
 		if errors.Is(err, http.ErrNoCookie) {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "missing refresh token"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "missing refresh token"})
 			return
 		}
+		deleteRefreshTokenCookie(c)
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid refresh token"})
 		return
 	}
@@ -86,4 +104,8 @@ const CookieRefreshToken = "refresh_token"
 
 func setRefreshTokenCookie(c *gin.Context, refreshToken string) {
 	c.SetCookie(CookieRefreshToken, refreshToken, 3600*24*30, "/", "", false, true)
+}
+
+func deleteRefreshTokenCookie(c *gin.Context) {
+	c.SetCookie(CookieRefreshToken, "", -1, "/", "", false, true)
 }

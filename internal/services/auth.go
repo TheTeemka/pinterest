@@ -5,6 +5,7 @@ import (
 	"errors"
 	"regexp"
 
+	"github.com/TheTeemka/pinspire/internal/models"
 	"github.com/TheTeemka/pinspire/internal/repo"
 	"github.com/TheTeemka/pinspire/pkg/merrors"
 	"golang.org/x/crypto/bcrypt"
@@ -71,6 +72,14 @@ func (au *AuthService) CreateUser(name, email, password string) error {
 
 	err = au.usersRepo.Create(name, email, hash)
 	return err
+}
+
+func (au *AuthService) GetUserByID(id int64) (*models.UserResponse, error) {
+	user, err := au.usersRepo.GetByID(id)
+	if err != nil {
+		return nil, err
+	}
+	return user.ToResponse(), nil
 }
 
 func (au *AuthService) RefreshToken(token string) (string, string, error) {

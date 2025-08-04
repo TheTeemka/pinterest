@@ -50,6 +50,7 @@ func main() {
 			authAPI.POST("/login", authHandler.Login)
 			authAPI.POST("/register", authHandler.Create)
 			authAPI.POST("/refresh-token", authHandler.RefreshToken)
+			authAPI.GET("/me", authMiddleware, authHandler.Me)
 		}
 		imageAPI := api.Group("/images")
 		{
