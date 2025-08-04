@@ -25,7 +25,7 @@ func NewTokenService(accessSecret []byte, tokenRepo *repo.TokenRepository) *Toke
 
 func (ts *TokenService) GenerateAccessToken(userID int64) (string, error) {
 	const accessTokenLifeTime = 5 * time.Minute
-	claims := models.CustomClaims{
+	claims := &models.CustomClaims{
 		UserID: userID,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(accessTokenLifeTime)),
@@ -37,15 +37,16 @@ func (ts *TokenService) GenerateAccessToken(userID int64) (string, error) {
 	return token.SignedString(ts.accessSecret)
 }
 
-func (ts *TokenService) ValidateAccessToken(tokenStr string) (models.CustomClaims, error) {
-	token, err := jwt.Parse(tokenStr, func(t *jwt.Token) (any, error) {
+func (ts *TokenService) ValidateAccessToken(tokenStr string) (*models.CustomClaims, error) {
+	t := &models.CustomClaims{}
+	parsedToken, err := jwt.ParseWithClaims(tokenStr, t, func(t *jwt.Token) (any, error) {
 		return ts.accessSecret, nil
 	})
-	if err != nil || !token.Valid {
-		return models.CustomClaims{}, fmt.Errorf("failed to parse access token: %w", err)
+	if err != nil || !parsedToken.Valid {
+		return nil, fmt.Errorf("failed to parse access token: %w", err)
 	}
 
-	return token.Claims.(models.CustomClaims), nil
+	return parsedToken.Claims.(*models.CustomClaims), nil
 }
 
 func (ts *TokenService) GenerateRefreshToken(userID int64) ([]byte, error) {
