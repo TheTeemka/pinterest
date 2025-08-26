@@ -11,19 +11,19 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 )
 
-type S3Repo struct {
+type S3storage struct {
 	Client     *s3.Client
 	BucketName string
 }
 
-func NewS3Repo(client *s3.Client, bucketName string) ImageStore {
-	return &S3Repo{
+func NewS3storage(client *s3.Client, bucketName string) *S3storage {
+	return &S3storage{
 		Client:     client,
 		BucketName: bucketName,
 	}
 }
 
-func (r *S3Repo) UploadImage(ctx context.Context, data []byte, contentType string, fileName string, folder string) (string, error) {
+func (r *S3storage) UploadImage(ctx context.Context, data []byte, contentType string, fileName string, folder string) (string, error) {
 	key := fmt.Sprintf("%s/%d_%s", folder, time.Now().UnixNano(), filepath.Base(fileName))
 
 	_, err := r.Client.PutObject(ctx, &s3.PutObjectInput{
@@ -41,7 +41,7 @@ func (r *S3Repo) UploadImage(ctx context.Context, data []byte, contentType strin
 	return key, nil
 }
 
-func (r *S3Repo) DeleteImage(ctx context.Context, key string) error {
+func (r *S3storage) DeleteImage(ctx context.Context, key string) error {
 	_, err := r.Client.DeleteObject(ctx, &s3.DeleteObjectInput{
 		Bucket: aws.String(r.BucketName),
 		Key:    aws.String(key),
@@ -52,6 +52,6 @@ func (r *S3Repo) DeleteImage(ctx context.Context, key string) error {
 	return nil
 }
 
-func (r *S3Repo) ConstructURL(key string) string {
+func (r *S3storage) ConstructURL(key string) string {
 	return fmt.Sprintf("https://%s.s3.amazonaws.com/%s", r.BucketName, key)
 }

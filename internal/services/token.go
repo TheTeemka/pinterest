@@ -24,7 +24,7 @@ func NewTokenService(accessSecret []byte, tokenRepo *repo.TokenRepository) *Toke
 }
 
 func (ts *TokenService) GenerateAccessToken(userID int64) (string, error) {
-	const accessTokenLifeTime = 5 * time.Minute
+	const accessTokenLifeTime = 10 * time.Minute
 	claims := &models.CustomClaims{
 		UserID: userID,
 		RegisteredClaims: jwt.RegisteredClaims{

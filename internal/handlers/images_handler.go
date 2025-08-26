@@ -25,6 +25,7 @@ func (h *ImageHandler) UploadImage(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid multipart form"})
 		return
 	}
+
 	files := form.File["images"]
 	if len(files) == 0 {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "no images provided"})

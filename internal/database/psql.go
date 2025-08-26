@@ -7,7 +7,6 @@ import (
 )
 
 func NewPSQLConnection(source string) *sql.DB {
-
 	db, err := sql.Open("pgx", source)
 	if err != nil {
 		panic(err)

@@ -1,19 +1,15 @@
 package main
 
 import (
-	"context"
-	"log"
 	"log/slog"
 
+	"github.com/TheTeemka/pinspire/internal/clients"
 	"github.com/TheTeemka/pinspire/internal/config"
 	"github.com/TheTeemka/pinspire/internal/database"
 	"github.com/TheTeemka/pinspire/internal/handlers"
 	"github.com/TheTeemka/pinspire/internal/repo"
 	"github.com/TheTeemka/pinspire/internal/services"
-	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/gin-gonic/gin"
-
-	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 )
 
 func main() {
@@ -26,17 +22,22 @@ func main() {
 	tokenRepo := repo.NewTokenRepository(psqlDB)
 	imageRepo := repo.NewImageMetadataRepo(psqlDB)
 
-	ctx := context.Background()
-	awsCfg, err := awsconfig.LoadDefaultConfig(ctx)
+	// ctx := context.Background()
+	// awsCfg, err := awsconfig.LoadDefaultConfig(ctx)
+	// if err != nil {
+	// 	log.Fatal("unable to load AWS SDK config, " + err.Error())
+	// }
+	// s3Client := s3.NewFromConfig(awsCfg)
+	// s3Repo := repo.NewS3storage(s3Client, cfg.S3BucketName)
+	imageStorage, err := clients.NewLocalImageStorageClient("http://localhost:8081")
 	if err != nil {
-		log.Fatal("unable to load AWS SDK config, " + err.Error())
+		slog.Error("Failed to create image storage client", "error", err)
+		return
 	}
-	s3Client := s3.NewFromConfig(awsCfg)
-	s3Repo := repo.NewS3Repo(s3Client, cfg.S3BucketName)
 
 	tokenService := services.NewTokenService(cfg.AccessSecret, tokenRepo)
 	authService := services.NewAuthService(userRepo, tokenService)
-	imageService := services.NewImageService(s3Repo, imageRepo)
+	imageService := services.NewImageService(imageStorage, imageRepo)
 
 	authHandler := handlers.NewAuthHandler(authService)
 	imageHandler := handlers.NewImageHandler(imageService)

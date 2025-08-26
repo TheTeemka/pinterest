@@ -12,13 +12,13 @@ import (
 )
 
 type ImageService struct {
-	s3Repo            repo.ImageStore
+	imageStorage      repo.ImageStore
 	imageMetadataRepo *repo.ImageMetadataRepo
 }
 
-func NewImageService(s3Repo repo.ImageStore, imageMetadataRepo *repo.ImageMetadataRepo) *ImageService {
+func NewImageService(imageStorage repo.ImageStore, imageMetadataRepo *repo.ImageMetadataRepo) *ImageService {
 	return &ImageService{
-		s3Repo:            s3Repo,
+		imageStorage:      imageStorage,
 		imageMetadataRepo: imageMetadataRepo,
 	}
 }
@@ -30,7 +30,7 @@ func (s *ImageService) UploadImage(ctx context.Context, userID int64, file multi
 	}
 
 	folder := strconv.FormatInt(userID, 10)
-	key, err := s.s3Repo.UploadImage(
+	key, err := s.imageStorage.UploadImage(
 		ctx,
 		data,
 		fileHeader.Header.Get("Context-Type"),
@@ -60,7 +60,7 @@ func (s *ImageService) GetImage(ctx context.Context, limit, offset int) ([]*mode
 	imageRes := make([]*models.ImageMetadataResponse, len(images))
 	for _, image := range images {
 		imageRes = append(imageRes, image.ToResponse(
-			s.s3Repo.ConstructURL(image.Key),
+			s.imageStorage.ConstructURL(image.Key),
 		))
 	}
 
@@ -76,7 +76,7 @@ func (s *ImageService) GetImageFromUser(ctx context.Context, userID int64, limit
 	imageRes := make([]*models.ImageMetadataResponse, len(images))
 	for _, image := range images {
 		imageRes = append(imageRes, image.ToResponse(
-			s.s3Repo.ConstructURL(image.Key),
+			s.imageStorage.ConstructURL(image.Key),
 		))
 	}
 
