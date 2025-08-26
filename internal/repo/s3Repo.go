@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"mime/multipart"
 	"path/filepath"
 	"time"
 
@@ -17,28 +16,22 @@ type S3Repo struct {
 	BucketName string
 }
 
-func NewS3Repo(client *s3.Client, bucketName string) *S3Repo {
+func NewS3Repo(client *s3.Client, bucketName string) ImageStore {
 	return &S3Repo{
 		Client:     client,
 		BucketName: bucketName,
 	}
 }
 
-func (r *S3Repo) UploadImage(ctx context.Context, file multipart.File, fileHeader *multipart.FileHeader, folder string) (string, error) {
-	buf := new(bytes.Buffer)
-	_, err := buf.ReadFrom(file)
-	if err != nil {
-		return "", fmt.Errorf("failed to read file: %w", err)
-	}
+func (r *S3Repo) UploadImage(ctx context.Context, data []byte, contentType string, fileName string, folder string) (string, error) {
+	key := fmt.Sprintf("%s/%d_%s", folder, time.Now().UnixNano(), filepath.Base(fileName))
 
-	key := fmt.Sprintf("%s/%d_%s", folder, time.Now().UnixNano(), filepath.Base(fileHeader.Filename))
-
-	_, err = r.Client.PutObject(ctx, &s3.PutObjectInput{
+	_, err := r.Client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket:      aws.String(r.BucketName),
 		Key:         aws.String(key),
-		Body:        bytes.NewReader(buf.Bytes()),
+		Body:        bytes.NewReader(data),
 		ACL:         "public-read",
-		ContentType: aws.String(fileHeader.Header.Get("Content-Type")),
+		ContentType: aws.String(contentType),
 	})
 
 	if err != nil {

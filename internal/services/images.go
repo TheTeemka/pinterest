@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"mime/multipart"
 	"strconv"
@@ -11,18 +12,31 @@ import (
 )
 
 type ImageService struct {
-	s3Repo            *repo.S3Repo
+	s3Repo            repo.ImageStore
 	imageMetadataRepo *repo.ImageMetadataRepo
 }
 
-func NewImageService(s3Repo *repo.S3Repo, imageMetadataRepo *repo.ImageMetadataRepo) *ImageService {
+func NewImageService(s3Repo repo.ImageStore, imageMetadataRepo *repo.ImageMetadataRepo) *ImageService {
 	return &ImageService{
 		s3Repo:            s3Repo,
 		imageMetadataRepo: imageMetadataRepo,
 	}
 }
 func (s *ImageService) UploadImage(ctx context.Context, userID int64, file multipart.File, fileHeader *multipart.FileHeader) (string, error) {
-	key, err := s.s3Repo.UploadImage(ctx, file, fileHeader, strconv.FormatInt(userID, 10))
+	data := make([]byte, fileHeader.Size)
+	_, err := file.Read(data)
+	if err != nil {
+		return "", fmt.Errorf("failed to read file: %w", err)
+	}
+
+	folder := strconv.FormatInt(userID, 10)
+	key, err := s.s3Repo.UploadImage(
+		ctx,
+		data,
+		fileHeader.Header.Get("Context-Type"),
+		fileHeader.Filename,
+		folder)
+
 	slog.Debug("image uploaded", "userID", userID, "key", key, "err", err)
 
 	if err != nil {

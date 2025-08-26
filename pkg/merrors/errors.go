@@ -21,10 +21,8 @@ func ToHTTPStatus(err error) int {
 	switch err {
 	case ErrNotFound, ErrUserNotFound:
 		return http.StatusNotFound
-	case ErrInvalidPassword, ErrInvalidEmail, ErrInvalidCredentials, ErrDuplicateEmail, ErrInvalidName, ErrInvalidRefreshToken:
+	case ErrInvalidPassword, ErrInvalidEmail, ErrInvalidCredentials, ErrDuplicateEmail, ErrInvalidName, ErrInvalidRefreshToken, ErrTokenExpired:
 		return http.StatusBadRequest
-	case ErrTokenExpired:
-		return http.StatusUnauthorized
 	default:
 		return http.StatusInternalServerError
 	}
