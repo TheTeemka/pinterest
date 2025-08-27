@@ -52,6 +52,9 @@ func (s *ImageService) UploadImage(ctx context.Context, userID int64, file multi
 }
 
 func (s *ImageService) GetImage(ctx context.Context, limit, offset int) ([]*models.ImageMetadataResponse, error) {
+	if limit == 0 {
+		limit = 10
+	}
 	images, err := s.imageMetadataRepo.GetList(ctx, limit, offset)
 	if err != nil {
 		return nil, err

@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/TheTeemka/pinspire/internal/services"
 	"github.com/TheTeemka/pinspire/pkg/merrors"
@@ -49,8 +50,15 @@ func (h *ImageHandler) UploadImage(c *gin.Context) {
 }
 
 func (h *ImageHandler) GetImages(c *gin.Context) {
-	limit := 10
-	offset := 0
+	limit, err := strconv.Atoi(c.Query("limit"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid limit"})
+	}
+
+	offset, err := strconv.Atoi(c.Query("offset"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid offset"})
+	}
 
 	images, err := h.ImageService.GetImage(c.Request.Context(), limit, offset)
 	if err != nil {
