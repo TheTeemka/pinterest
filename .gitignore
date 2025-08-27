@@ -2,3 +2,5 @@
 tmp
 frontend
 pinspire_backend
+backend.log
+backend.pid

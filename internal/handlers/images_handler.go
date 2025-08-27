@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"log/slog"
 	"net/http"
 
 	"github.com/TheTeemka/pinspire/internal/services"
@@ -31,9 +30,8 @@ func (h *ImageHandler) UploadImage(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "no images provided"})
 		return
 	}
-	slog.Debug("uploading images", "count", len(files))
+
 	for _, fileHeader := range files {
-		slog.Debug("uploading image", "filename", fileHeader.Filename)
 		file, err := fileHeader.Open()
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to open file"})
