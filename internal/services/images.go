@@ -60,7 +60,7 @@ func (s *ImageService) GetImage(ctx context.Context, limit, offset int) ([]*mode
 		return nil, err
 	}
 
-	imageRes := make([]*models.ImageMetadataResponse, len(images))
+	imageRes := make([]*models.ImageMetadataResponse, 0, len(images))
 	for _, image := range images {
 		imageRes = append(imageRes, image.ToResponse(
 			s.imageStorage.ConstructURL(image.Key),
