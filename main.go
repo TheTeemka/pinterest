@@ -56,7 +56,8 @@ func main() {
 		imageAPI := api.Group("/images")
 		{
 			imageAPI.POST("/upload", authMiddleware, imageHandler.UploadImage)
-			imageAPI.GET("/", imageHandler.GetImages)
+			imageAPI.GET("/", imageHandler.ListImages)
+			imageAPI.GET("/:id", imageHandler.GetImageByID)
 		}
 	}
 

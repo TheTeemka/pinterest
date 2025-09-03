@@ -1,14 +1,15 @@
 package services
 
 import (
+	"bytes"
 	"context"
 	"fmt"
-	"log/slog"
 	"mime/multipart"
 	"strconv"
 
 	"github.com/TheTeemka/pinspire/internal/models"
 	"github.com/TheTeemka/pinspire/internal/repo"
+	"github.com/TheTeemka/pinspire/pkg/utils"
 )
 
 type ImageService struct {
@@ -37,27 +38,41 @@ func (s *ImageService) UploadImage(ctx context.Context, userID int64, file multi
 		fileHeader.Filename,
 		folder)
 
-	slog.Debug("image uploaded", "userID", userID, "key", key, "err", err)
-
 	if err != nil {
 		return "", err
 	}
-	slog.Debug("image uploaded", "userID", userID, "key", key)
 
-	err = s.imageMetadataRepo.Create(ctx, userID, key)
+	w, h, c, err := imageStats(data)
+	if err != nil {
+		return "", err
+	}
+
+	err = s.imageMetadataRepo.Create(ctx, &models.ImageMetadataModel{
+		UserID:     userID,
+		Key:        key,
+		Height:     h,
+		Width:      w,
+		BgHexColor: c,
+	})
+
 	if err != nil {
 		return "", err
 	}
 	return key, nil
 }
 
-func (s *ImageService) GetImage(ctx context.Context, limit, offset int) ([]*models.ImageMetadataResponse, error) {
+func (s *ImageService) GetImage(ctx context.Context, limit, offset int) ([]*models.ImageMetadataResponse, int64, error) {
 	if limit == 0 {
 		limit = 10
 	}
+	total, err := s.imageMetadataRepo.GetTotal(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+
 	images, err := s.imageMetadataRepo.GetList(ctx, limit, offset)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 
 	imageRes := make([]*models.ImageMetadataResponse, 0, len(images))
@@ -67,7 +82,18 @@ func (s *ImageService) GetImage(ctx context.Context, limit, offset int) ([]*mode
 		))
 	}
 
-	return imageRes, nil
+	return imageRes, total, nil
+}
+
+func (s *ImageService) GetImageByID(ctx context.Context, id int64) (*models.ImageMetadataResponse, error) {
+	image, err := s.imageMetadataRepo.GetImageByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	return image.ToResponse(
+		s.imageStorage.ConstructURL(image.Key),
+	), nil
 }
 
 func (s *ImageService) GetImageFromUser(ctx context.Context, userID int64, limit, offset int) ([]*models.ImageMetadataResponse, error) {
@@ -84,4 +110,18 @@ func (s *ImageService) GetImageFromUser(ctx context.Context, userID int64, limit
 	}
 
 	return imageRes, nil
+}
+
+func imageStats(data []byte) (int, int, string, error) {
+	color, err := utils.AverageColor(bytes.NewBuffer(data))
+	if err != nil {
+		return 0, 0, "", err
+	}
+
+	width, height, err := utils.ImageDimentsions(bytes.NewBuffer(data))
+	if err != nil {
+		return 0, 0, "", err
+	}
+
+	return width, height, utils.ColorToHex(color), nil
 }

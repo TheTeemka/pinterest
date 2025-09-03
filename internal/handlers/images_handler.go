@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/TheTeemka/pinspire/internal/models"
 	"github.com/TheTeemka/pinspire/internal/services"
 	"github.com/TheTeemka/pinspire/pkg/merrors"
 	"github.com/gin-gonic/gin"
@@ -49,7 +50,25 @@ func (h *ImageHandler) UploadImage(c *gin.Context) {
 
 }
 
-func (h *ImageHandler) GetImages(c *gin.Context) {
+func (h *ImageHandler) GetImageByID(c *gin.Context) {
+	idStr := c.Param("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid image id"})
+	}
+
+	img, err := h.ImageService.GetImageByID(c.Request.Context(), id)
+	if err != nil {
+		c.JSON(merrors.ToHTTPStatus(err), err.Error())
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"img": img,
+	})
+}
+
+func (h *ImageHandler) ListImages(c *gin.Context) {
 	var limit, offset int
 	var err error
 	if c.Query("limit") != "" {
@@ -68,7 +87,7 @@ func (h *ImageHandler) GetImages(c *gin.Context) {
 		}
 	}
 
-	images, err := h.ImageService.GetImage(c.Request.Context(), limit, offset)
+	images, total, err := h.ImageService.GetImage(c.Request.Context(), limit, offset)
 	if err != nil {
 		c.JSON(merrors.ToHTTPStatus(err), err.Error())
 		return
@@ -76,5 +95,10 @@ func (h *ImageHandler) GetImages(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{
 		"data": images,
+		"meta": models.Pagination{
+			Total:  total,
+			Limit:  limit,
+			Offset: offset,
+		},
 	})
 }
