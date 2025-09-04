@@ -3,6 +3,7 @@ package handlers
 import (
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/TheTeemka/pinspire/internal/services"
 	"github.com/TheTeemka/pinspire/pkg/merrors"
@@ -63,6 +64,24 @@ func (h *AuthHandler) Me(c *gin.Context) {
 	userID := c.GetInt64("user")
 	if userID == 0 {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+
+	user, err := h.AuthService.GetUserByID(userID)
+	if err != nil {
+		c.JSON(merrors.ToHTTPStatus(err), gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, user)
+
+}
+
+func (h *AuthHandler) GetUserByID(c *gin.Context) {
+	userIDStr := c.Param("id")
+	userID, err := strconv.ParseInt(userIDStr, 10, 64)
+	if err != nil || userID <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid user id"})
 		return
 	}
 

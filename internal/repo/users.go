@@ -1,29 +1,30 @@
 package repo
 
 import (
-	"database/sql"
+	"context"
 	"errors"
 	"fmt"
 
 	"github.com/TheTeemka/pinspire/internal/models"
 	"github.com/TheTeemka/pinspire/pkg/merrors"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jmoiron/sqlx"
 )
 
 type UserRepository struct {
-	db *sql.DB
+	db *sqlx.DB
 }
 
-func NewUserRepository(db *sql.DB) *UserRepository {
+func NewUserRepository(db *sqlx.DB) *UserRepository {
 	return &UserRepository{db: db}
 }
 
-func (r *UserRepository) Create(name, email string, passwordHash []byte) error {
+func (r *UserRepository) Create(ctx context.Context, name, email string, passwordHash []byte) error {
 	query := `
-		INSERT INTO users(name, email, password_hash)
-		VALUES($1, $2, $3)`
+        INSERT INTO users(name, email, password_hash)
+        VALUES($1, $2, $3)`
 
-	_, err := r.db.Exec(query, name, email, passwordHash)
+	_, err := r.db.ExecContext(ctx, query, name, email, passwordHash)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) {
@@ -36,18 +37,16 @@ func (r *UserRepository) Create(name, email string, passwordHash []byte) error {
 	return nil
 }
 
-func (r *UserRepository) GetByID(id int64) (*models.UserModel, error) {
+func (r *UserRepository) GetByID(ctx context.Context, id int64) (*models.UserModel, error) {
 	query := `
-		SELECT id, name, email, password_hash, created_at, updated_at
-		FROM users
-		WHERE id = $1`
-
-	row := r.db.QueryRow(query, id)
+        SELECT id, name, email, password_hash, created_at, updated_at
+        FROM users
+        WHERE id = $1`
 
 	var user models.UserModel
-	err := row.Scan(&user.ID, &user.Name, &user.Email, &user.PlainHash, &user.Created_at, &user.Updated_at)
+	err := r.db.GetContext(ctx, &user, query, id)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if err.Error() == "sql: no rows in result set" {
 			return nil, merrors.ErrUserNotFound
 		}
 		return nil, fmt.Errorf("failed to get user: %w", err)
@@ -56,18 +55,16 @@ func (r *UserRepository) GetByID(id int64) (*models.UserModel, error) {
 	return &user, nil
 }
 
-func (r *UserRepository) GetByEmail(email string) (*models.UserModel, error) {
+func (r *UserRepository) GetByEmail(ctx context.Context, email string) (*models.UserModel, error) {
 	query := `
-		SELECT id, name, email, password_hash, created_at, updated_at
-		FROM users
-		WHERE email = $1`
-
-	row := r.db.QueryRow(query, email)
+        SELECT id, name, email, password_hash, created_at, updated_at
+        FROM users
+        WHERE email = $1`
 
 	var user models.UserModel
-	err := row.Scan(&user.ID, &user.Name, &user.Email, &user.PlainHash, &user.Created_at, &user.Updated_at)
+	err := r.db.GetContext(ctx, &user, query, email)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if err.Error() == "sql: no rows in result set" {
 			return nil, merrors.ErrUserNotFound
 		}
 		return nil, fmt.Errorf("failed to get user: %w", err)

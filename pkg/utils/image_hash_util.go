@@ -30,29 +30,11 @@ func ComputeDifferenceHash(img image.Image) (uint64, error) {
 // 	return hash.GetHash(), nil
 // }
 
-func ComputePerceptionHash(img image.Image) (uint64, error) {
-	hash, err := goimagehash.PerceptionHash(img)
-	if err != nil {
-		return 0, err
-	}
-	return hash.GetHash(), nil
-}
-
-func ComputeHashes(img image.Image) ([]uint64, error) {
-	averageHash, err := goimagehash.AverageHash(img)
+func ComputePerceptionHash(img image.Image) ([]uint64, error) {
+	perceptionHash, err := goimagehash.ExtPerceptionHash(img, 16, 16)
 	if err != nil {
 		return nil, err
 	}
 
-	differenceHash, err := goimagehash.DifferenceHash(img)
-	if err != nil {
-		return nil, err
-	}
-
-	perceptionHash, err := goimagehash.PerceptionHash(img)
-	if err != nil {
-		return nil, err
-	}
-
-	return []uint64{averageHash.GetHash(), differenceHash.GetHash(), perceptionHash.GetHash()}, nil
+	return perceptionHash.GetHash(), nil
 }

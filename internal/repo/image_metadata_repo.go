@@ -2,28 +2,27 @@ package repo
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 
 	"github.com/TheTeemka/pinspire/internal/models"
 	"github.com/TheTeemka/pinspire/pkg/merrors"
+	"github.com/jmoiron/sqlx"
 )
 
 type ImageMetadataRepo struct {
-	db *sql.DB
+	db *sqlx.DB
 }
 
-func NewImageMetadataRepo(db *sql.DB) *ImageMetadataRepo {
+func NewImageMetadataRepo(db *sqlx.DB) *ImageMetadataRepo {
 	return &ImageMetadataRepo{db: db}
 }
 
 func (r *ImageMetadataRepo) Create(ctx context.Context, img *models.ImageMetadataModel) error {
 	query := `
     INSERT INTO image_metadata(user_id, key, height, width, bg_hex_color)
-    VALUES($1, $2, $3, $4, $5)`
+    VALUES(:user_id, :key, :height, :width, :bg_hex_color)`
 
-	_, err := r.db.ExecContext(ctx, query,
-		img.UserID, img.Key, img.Height, img.Width, img.BgHexColor)
+	_, err := r.db.NamedExecContext(ctx, query, img)
 	if err != nil {
 		return fmt.Errorf("failed to insert image metadata: %w", err)
 	}
@@ -32,12 +31,10 @@ func (r *ImageMetadataRepo) Create(ctx context.Context, img *models.ImageMetadat
 }
 
 func (r *ImageMetadataRepo) GetTotal(ctx context.Context) (int64, error) {
-	query := `
-		SELECT COUNT(*)
-		FROM image_metadata`
+	query := `SELECT COUNT(*) FROM image_metadata`
 
 	var total int64
-	err := r.db.QueryRowContext(ctx, query).Scan(&total)
+	err := r.db.GetContext(ctx, &total, query)
 	if err != nil {
 		return 0, fmt.Errorf("failed to get total image metadata: %w", err)
 	}
@@ -47,17 +44,14 @@ func (r *ImageMetadataRepo) GetTotal(ctx context.Context) (int64, error) {
 
 func (r *ImageMetadataRepo) GetImageByID(ctx context.Context, id int64) (*models.ImageMetadataModel, error) {
 	query := `
-		SELECT id, user_id, key, height, width, bg_hex_color, created_at, updated_at
-		FROM image_metadata
-		WHERE id = $1`
+        SELECT id, user_id, key, height, width, bg_hex_color, created_at, updated_at
+        FROM image_metadata
+        WHERE id = $1`
 
 	var img models.ImageMetadataModel
-	err := r.db.QueryRowContext(ctx, query, id).
-		Scan(&img.ID, &img.UserID, &img.Key, &img.Height,
-			&img.Width, &img.BgHexColor, &img.CreatedAt, &img.UpdatedAt)
-
+	err := r.db.GetContext(ctx, &img, query, id)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if err.Error() == "sql: no rows in result set" {
 			return nil, merrors.ErrNotFound
 		}
 		return nil, fmt.Errorf("failed to get image metadata by id: %w", err)
@@ -67,28 +61,14 @@ func (r *ImageMetadataRepo) GetImageByID(ctx context.Context, id int64) (*models
 
 func (r *ImageMetadataRepo) GetList(ctx context.Context, limit, offset int) ([]*models.ImageMetadataModel, error) {
 	query := `
-		SELECT id, user_id, key, height, width, bg_hex_color, created_at, updated_at
-		FROM image_metadata
-		LIMIT $1
-		OFFSET $2`
-
-	rows, err := r.db.QueryContext(ctx, query, limit, offset)
-	if err != nil {
-		return nil, fmt.Errorf("failed to query image metadata: %w", err)
-	}
+        SELECT id, user_id, key, height, width, bg_hex_color, created_at, updated_at
+        FROM image_metadata
+        LIMIT $1 OFFSET $2`
 
 	var images []*models.ImageMetadataModel
-	for rows.Next() {
-		image := new(models.ImageMetadataModel)
-		err := rows.Scan(&image.ID, &image.UserID, &image.Key, &image.Height,
-			&image.Width, &image.BgHexColor, &image.CreatedAt, &image.UpdatedAt)
-		if err != nil {
-			return nil, fmt.Errorf("failed to scan image metadata: %w", err)
-		}
-		images = append(images, image)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("rows error: %w", err)
+	err := r.db.SelectContext(ctx, &images, query, limit, offset)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query image metadata: %w", err)
 	}
 
 	return images, nil
@@ -96,38 +76,22 @@ func (r *ImageMetadataRepo) GetList(ctx context.Context, limit, offset int) ([]*
 
 func (r *ImageMetadataRepo) GetListByUserID(ctx context.Context, userID int64, limit, offset int) ([]*models.ImageMetadataModel, error) {
 	query := `
-		SELECT id, user_id, key, height, width, bg_hex_color, created_at, updated_at
-		FROM image_metadata
-		WHERE user_id=$1
-		LIMIT $2
-		OFFSET $3`
-
-	rows, err := r.db.QueryContext(ctx, query, userID, limit, offset)
-	if err != nil {
-		return nil, fmt.Errorf("failed to query image metadata: %w", err)
-	}
+        SELECT id, user_id, key, height, width, bg_hex_color, created_at, updated_at
+        FROM image_metadata
+        WHERE user_id = $1
+        LIMIT $2 OFFSET $3`
 
 	var images []*models.ImageMetadataModel
-	for rows.Next() {
-		image := new(models.ImageMetadataModel)
-		err := rows.Scan(&image.ID, &image.UserID, &image.Key, &image.Height,
-			&image.Width, &image.BgHexColor, &image.CreatedAt, &image.UpdatedAt)
-		if err != nil {
-			return nil, fmt.Errorf("failed to scan image metadata: %w", err)
-		}
-		images = append(images, image)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("rows error: %w", err)
+	err := r.db.SelectContext(ctx, &images, query, userID, limit, offset)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query image metadata: %w", err)
 	}
 
 	return images, nil
 }
 
 func (r *ImageMetadataRepo) DeleteByID(ctx context.Context, id int64) error {
-	query := `
-		DELETE FROM image_metadata
-		WHERE id=$1`
+	query := `DELETE FROM image_metadata WHERE id = $1`
 
 	_, err := r.db.ExecContext(ctx, query, id)
 	if err != nil {
@@ -138,9 +102,7 @@ func (r *ImageMetadataRepo) DeleteByID(ctx context.Context, id int64) error {
 }
 
 func (r *ImageMetadataRepo) DeleteByKey(ctx context.Context, key string) error {
-	query := `
-		DELETE FROM image_metadata
-		WHERE key=$1`
+	query := `DELETE FROM image_metadata WHERE key = $1`
 
 	_, err := r.db.ExecContext(ctx, query, key)
 	if err != nil {

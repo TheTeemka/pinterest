@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"crypto/rand"
 	"fmt"
 	"time"
@@ -53,7 +54,7 @@ func (ts *TokenService) GenerateRefreshToken(userID int64) ([]byte, error) {
 	const refreshTokenLifeTime = 24 * time.Hour
 
 	token := randomStringGenerator(32)
-	err := ts.tokenRepo.Create(userID, token, time.Now().Add(refreshTokenLifeTime))
+	err := ts.tokenRepo.Create(context.Background(), userID, token, time.Now().Add(refreshTokenLifeTime))
 	if err != nil {
 		return nil, fmt.Errorf("failed to create refresh token: %w", err)
 	}
@@ -62,7 +63,7 @@ func (ts *TokenService) GenerateRefreshToken(userID int64) ([]byte, error) {
 }
 
 func (ts *TokenService) ValidateRefreshToken(token []byte) (*models.TokenModel, error) {
-	t, err := ts.tokenRepo.Get(token)
+	t, err := ts.tokenRepo.Get(context.Background(), token)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get token: %w", err)
 	}
@@ -76,7 +77,7 @@ func (ts *TokenService) ValidateRefreshToken(token []byte) (*models.TokenModel, 
 }
 
 func (ts *TokenService) DeleteRefreshToken(tokenID int64) error {
-	err := ts.tokenRepo.Delete(tokenID)
+	err := ts.tokenRepo.Delete(context.Background(), tokenID)
 	return err
 }
 

@@ -3,15 +3,18 @@ package models
 import "time"
 
 type ImageMetadataModel struct {
-	ID     int64
-	UserID int64
-	Key    string
+	ID     int64  `db:"id"`
+	UserID int64  `db:"user_id"`
+	Key    string `db:"key"`
 
-	Height     int
-	Width      int
-	BgHexColor string
-	CreatedAt  time.Time
-	UpdatedAt  *time.Time
+	Height     int    `db:"height"`
+	Width      int    `db:"width"`
+	BgHexColor string `db:"bg_hex_color"`
+
+	PerceptionHash uint64 `db:"perception_hash"`
+
+	CreatedAt time.Time  `db:"created_at"`
+	UpdatedAt *time.Time `db:"updated_at"`
 }
 
 func (m *ImageMetadataModel) ToResponse(url string) *ImageMetadataResponse {

@@ -1,40 +1,40 @@
 package repo
 
 import (
-	"database/sql"
+	"context"
 	"time"
 
 	"github.com/TheTeemka/pinspire/internal/models"
 	"github.com/TheTeemka/pinspire/pkg/merrors"
+	"github.com/jmoiron/sqlx"
 )
 
 type TokenRepository struct {
-	db *sql.DB
+	db *sqlx.DB
 }
 
-func NewTokenRepository(db *sql.DB) *TokenRepository {
+func NewTokenRepository(db *sqlx.DB) *TokenRepository {
 	return &TokenRepository{db: db}
 }
 
-func (tr *TokenRepository) Create(userID int64, token []byte, expiryDate time.Time) error {
+func (tr *TokenRepository) Create(ctx context.Context, userID int64, token []byte, expiryDate time.Time) error {
 	query := `
-		INSERT INTO tokens (user_id, token, expiry_date) 
-			VALUES ($1, $2, $3)`
-	_, err := tr.db.Exec(query, userID, token, expiryDate)
+        INSERT INTO tokens (user_id, token, expiry_date) 
+        VALUES ($1, $2, $3)`
+	_, err := tr.db.ExecContext(ctx, query, userID, token, expiryDate)
 	return err
 }
 
-func (tr *TokenRepository) Get(tokenBytes []byte) (*models.TokenModel, error) {
+func (tr *TokenRepository) Get(ctx context.Context, tokenBytes []byte) (*models.TokenModel, error) {
 	query := `
-		SELECT id, user_id, token,  expiry_date
-		FROM tokens 
-		WHERE  token = $1`
-	row := tr.db.QueryRow(query, tokenBytes)
+        SELECT id, user_id, token, expiry_date
+        FROM tokens 
+        WHERE token = $1`
 
 	var token models.TokenModel
-	err := row.Scan(&token.ID, &token.UserID, &token.Token, &token.ExpiryDate)
+	err := tr.db.GetContext(ctx, &token, query, tokenBytes)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if err.Error() == "sql: no rows in result set" {
 			return nil, merrors.ErrNotFound
 		}
 		return nil, err
@@ -43,10 +43,10 @@ func (tr *TokenRepository) Get(tokenBytes []byte) (*models.TokenModel, error) {
 	return &token, nil
 }
 
-func (tr *TokenRepository) Delete(id int64) error {
+func (tr *TokenRepository) Delete(ctx context.Context, id int64) error {
 	query := `
-		DELETE FROM tokens 
-		WHERE id = $1`
-	_, err := tr.db.Exec(query, id)
+        DELETE FROM tokens 
+        WHERE id = $1`
+	_, err := tr.db.ExecContext(ctx, query, id)
 	return err
 }

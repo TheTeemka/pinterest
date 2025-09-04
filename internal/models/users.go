@@ -3,12 +3,12 @@ package models
 import "time"
 
 type UserModel struct {
-	ID         int64
-	Name       string
-	Email      string
-	PlainHash  []byte
-	Created_at time.Time
-	Updated_at time.Time
+	ID           int64     `db:"id"`
+	Name         string    `db:"name"`
+	Email        string    `db:"email"`
+	PasswordHash []byte    `db:"password_hash"`
+	Created_at   time.Time `db:"created_at"`
+	Updated_at   time.Time `db:"updated_at"`
 }
 
 func (m *UserModel) ToResponse() *UserResponse {

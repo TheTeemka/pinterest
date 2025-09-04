@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
 	"regexp"
@@ -28,12 +29,12 @@ func (au *AuthService) Login(email, password string) (string, string, error) {
 		return "", "", merrors.ErrInvalidCredentials
 	}
 
-	user, err := au.usersRepo.GetByEmail(email)
+	user, err := au.usersRepo.GetByEmail(context.Background(), email)
 	if err != nil {
 		return "", "", err
 	}
 
-	match, err := checkPassword(password, user.PlainHash)
+	match, err := checkPassword(password, user.PasswordHash)
 	if err != nil {
 		return "", "", err
 	}
@@ -70,12 +71,12 @@ func (au *AuthService) CreateUser(name, email, password string) error {
 		return err
 	}
 
-	err = au.usersRepo.Create(name, email, hash)
+	err = au.usersRepo.Create(context.Background(), name, email, hash)
 	return err
 }
 
 func (au *AuthService) GetUserByID(id int64) (*models.UserResponse, error) {
-	user, err := au.usersRepo.GetByID(id)
+	user, err := au.usersRepo.GetByID(context.Background(), id)
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +94,7 @@ func (au *AuthService) RefreshToken(token string) (string, string, error) {
 		return "", "", err
 	}
 
-	user, err := au.usersRepo.GetByID(tokenModel.UserID)
+	user, err := au.usersRepo.GetByID(context.Background(), tokenModel.UserID)
 	if err != nil {
 		return "", "", err
 	}

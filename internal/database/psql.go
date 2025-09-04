@@ -1,13 +1,12 @@
 package database
 
 import (
-	"database/sql"
-
 	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/jmoiron/sqlx"
 )
 
-func NewPSQLConnection(source string) *sql.DB {
-	db, err := sql.Open("pgx", source)
+func NewPSQLConnection(source string) *sqlx.DB {
+	db, err := sqlx.Open("pgx", source)
 	if err != nil {
 		panic(err)
 	}

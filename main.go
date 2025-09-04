@@ -53,6 +53,10 @@ func main() {
 			authAPI.POST("/refresh", authHandler.RefreshToken)
 			authAPI.GET("/me", authMiddleware, authHandler.Me)
 		}
+		userAPI := api.Group("/users")
+		{
+			userAPI.GET("/:id", authHandler.GetUserByID)
+		}
 		imageAPI := api.Group("/images")
 		{
 			imageAPI.POST("/upload", authMiddleware, imageHandler.UploadImage)

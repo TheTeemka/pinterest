@@ -63,9 +63,7 @@ func (h *ImageHandler) GetImageByID(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"img": img,
-	})
+	c.JSON(http.StatusOK, img)
 }
 
 func (h *ImageHandler) ListImages(c *gin.Context) {
@@ -94,7 +92,7 @@ func (h *ImageHandler) ListImages(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"data": images,
+		"images": images,
 		"meta": models.Pagination{
 			Total:  total,
 			Limit:  limit,
