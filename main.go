@@ -45,10 +45,10 @@ func main() {
 	authMiddleware := handlers.AuthMiddleware(tokenService)
 	r := gin.Default()
 
-	r.StaticFS("/assets", http.Dir("../frontend/dist/assets"))
+	r.StaticFS("/assets", http.Dir("frontend/dist/assets"))
 
 	r.NoRoute(func(c *gin.Context) {
-		c.File("../frontend/dist/index.html")
+		c.File("frontend/dist/index.html")
 	})
 
 	api := r.Group("/api")
