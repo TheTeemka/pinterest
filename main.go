@@ -4,12 +4,12 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/TheTeemka/pinspire/internal/clients"
-	"github.com/TheTeemka/pinspire/internal/config"
-	"github.com/TheTeemka/pinspire/internal/database"
-	"github.com/TheTeemka/pinspire/internal/handlers"
-	"github.com/TheTeemka/pinspire/internal/repo"
-	"github.com/TheTeemka/pinspire/internal/services"
+	"github.com/TheTeemka/pinterest/internal/clients"
+	"github.com/TheTeemka/pinterest/internal/config"
+	"github.com/TheTeemka/pinterest/internal/database"
+	"github.com/TheTeemka/pinterest/internal/handlers"
+	"github.com/TheTeemka/pinterest/internal/repo"
+	"github.com/TheTeemka/pinterest/internal/services"
 	"github.com/gin-gonic/gin"
 )
 

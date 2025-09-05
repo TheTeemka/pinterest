@@ -1,4 +1,4 @@
-module github.com/TheTeemka/pinspire
+module github.com/TheTeemka/pinterest
 
 go 1.24.4
 

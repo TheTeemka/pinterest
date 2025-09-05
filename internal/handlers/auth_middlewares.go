@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/TheTeemka/pinspire/internal/services"
+	"github.com/TheTeemka/pinterest/internal/services"
 	"github.com/gin-gonic/gin"
 )
 

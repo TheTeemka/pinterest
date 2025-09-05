@@ -6,9 +6,9 @@ import (
 	"errors"
 	"regexp"
 
-	"github.com/TheTeemka/pinspire/internal/models"
-	"github.com/TheTeemka/pinspire/internal/repo"
-	"github.com/TheTeemka/pinspire/pkg/merrors"
+	"github.com/TheTeemka/pinterest/internal/models"
+	"github.com/TheTeemka/pinterest/internal/repo"
+	"github.com/TheTeemka/pinterest/pkg/merrors"
 	"golang.org/x/crypto/bcrypt"
 )
 

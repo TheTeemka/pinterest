@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/TheTeemka/pinspire/internal/models"
-	"github.com/TheTeemka/pinspire/pkg/merrors"
+	"github.com/TheTeemka/pinterest/internal/models"
+	"github.com/TheTeemka/pinterest/pkg/merrors"
 	"github.com/jmoiron/sqlx"
 )
 

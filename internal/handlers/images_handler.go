@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/TheTeemka/pinspire/internal/models"
-	"github.com/TheTeemka/pinspire/internal/services"
-	"github.com/TheTeemka/pinspire/pkg/merrors"
+	"github.com/TheTeemka/pinterest/internal/models"
+	"github.com/TheTeemka/pinterest/internal/services"
+	"github.com/TheTeemka/pinterest/pkg/merrors"
 	"github.com/gin-gonic/gin"
 )
 
