@@ -2,6 +2,7 @@ package main
 
 import (
 	"log/slog"
+	"net/http"
 
 	"github.com/TheTeemka/pinspire/internal/clients"
 	"github.com/TheTeemka/pinspire/internal/config"
@@ -43,6 +44,12 @@ func main() {
 	imageHandler := handlers.NewImageHandler(imageService)
 	authMiddleware := handlers.AuthMiddleware(tokenService)
 	r := gin.Default()
+
+	r.StaticFS("/assets", http.Dir("../frontend/dist/assets"))
+
+	r.NoRoute(func(c *gin.Context) {
+		c.File("../frontend/dist/index.html")
+	})
 
 	api := r.Group("/api")
 	{
