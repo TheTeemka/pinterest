@@ -11,7 +11,7 @@ type ImageMetadataModel struct {
 	Width      int    `db:"width"`
 	BgHexColor string `db:"bg_hex_color"`
 
-	PerceptionHash uint64 `db:"perception_hash"`
+	PerceptionHash string `db:"perception_hash"`
 
 	CreatedAt time.Time  `db:"created_at"`
 	UpdatedAt *time.Time `db:"updated_at"`

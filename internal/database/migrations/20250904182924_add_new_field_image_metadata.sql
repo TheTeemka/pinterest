@@ -1,6 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
-ALTER TABLE image_metadata ADD COLUMN perception_hash BIT(256);
+ALTER TABLE image_metadata ADD COLUMN perception_hash BIT(768);
 -- +goose StatementEnd
 
 -- +goose Down

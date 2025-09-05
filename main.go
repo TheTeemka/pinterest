@@ -29,7 +29,7 @@ func main() {
 	// }
 	// s3Client := s3.NewFromConfig(awsCfg)
 	// s3Repo := repo.NewS3storage(s3Client, cfg.S3BucketName)
-	imageStorage, err := clients.NewLocalImageStorageClient("http://localhost:8081")
+	imageStorage, err := clients.NewLocalImageStorageClient("http://192.168.101.2:8081")
 	if err != nil {
 		slog.Error("Failed to create image storage client", "error", err)
 		return
@@ -62,6 +62,7 @@ func main() {
 			imageAPI.POST("/upload", authMiddleware, imageHandler.UploadImage)
 			imageAPI.GET("/", imageHandler.ListImages)
 			imageAPI.GET("/:id", imageHandler.GetImageByID)
+			imageAPI.GET("/similar/:id", imageHandler.ListImagesSimilar)
 		}
 	}
 

@@ -19,8 +19,8 @@ func NewImageMetadataRepo(db *sqlx.DB) *ImageMetadataRepo {
 
 func (r *ImageMetadataRepo) Create(ctx context.Context, img *models.ImageMetadataModel) error {
 	query := `
-    INSERT INTO image_metadata(user_id, key, height, width, bg_hex_color)
-    VALUES(:user_id, :key, :height, :width, :bg_hex_color)`
+    INSERT INTO image_metadata(user_id, key, height, width, bg_hex_color, perception_hash)
+    VALUES(:user_id, :key, :height, :width, :bg_hex_color, :perception_hash)`
 
 	_, err := r.db.NamedExecContext(ctx, query, img)
 	if err != nil {
@@ -44,7 +44,7 @@ func (r *ImageMetadataRepo) GetTotal(ctx context.Context) (int64, error) {
 
 func (r *ImageMetadataRepo) GetImageByID(ctx context.Context, id int64) (*models.ImageMetadataModel, error) {
 	query := `
-        SELECT id, user_id, key, height, width, bg_hex_color, created_at, updated_at
+        SELECT id, user_id, key, height, width, bg_hex_color, created_at, updated_at, perception_hash
         FROM image_metadata
         WHERE id = $1`
 
@@ -61,7 +61,7 @@ func (r *ImageMetadataRepo) GetImageByID(ctx context.Context, id int64) (*models
 
 func (r *ImageMetadataRepo) GetList(ctx context.Context, limit, offset int) ([]*models.ImageMetadataModel, error) {
 	query := `
-        SELECT id, user_id, key, height, width, bg_hex_color, created_at, updated_at
+        SELECT id, user_id, key, height, width, bg_hex_color, created_at, updated_at, perception_hash
         FROM image_metadata
         LIMIT $1 OFFSET $2`
 
@@ -74,9 +74,25 @@ func (r *ImageMetadataRepo) GetList(ctx context.Context, limit, offset int) ([]*
 	return images, nil
 }
 
+func (r *ImageMetadataRepo) GetListClosestTo(ctx context.Context, pHash string, limit, offset int) ([]*models.ImageMetadataModel, error) {
+	query := `
+        SELECT id, user_id, key, height, width, bg_hex_color, created_at, updated_at, perception_hash
+        FROM image_metadata
+		ORDER BY perception_hash <~> $1
+        LIMIT $2 OFFSET $3`
+
+	var images []*models.ImageMetadataModel
+	err := r.db.SelectContext(ctx, &images, query, pHash, limit, offset)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query image metadata: %w", err)
+	}
+
+	return images, nil
+}
+
 func (r *ImageMetadataRepo) GetListByUserID(ctx context.Context, userID int64, limit, offset int) ([]*models.ImageMetadataModel, error) {
 	query := `
-        SELECT id, user_id, key, height, width, bg_hex_color, created_at, updated_at
+        SELECT id, user_id, key, height, width, bg_hex_color, created_at, updated_at, perception_hash
         FROM image_metadata
         WHERE user_id = $1
         LIMIT $2 OFFSET $3`

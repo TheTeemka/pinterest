@@ -12,10 +12,10 @@ type CustomClaims struct {
 }
 
 type TokenModel struct {
-	ID         int64
-	Token      []byte
-	UserID     int64
-	ExpiryDate time.Time
+	ID         int64     `db:"id"`
+	Token      []byte    `db:"token"`
+	UserID     int64     `db:"user_id"`
+	ExpiryDate time.Time `db:"expiry_date"`
 }
 
 func (t *TokenModel) Expired() bool {

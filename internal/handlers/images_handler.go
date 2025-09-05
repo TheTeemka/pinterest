@@ -100,3 +100,51 @@ func (h *ImageHandler) ListImages(c *gin.Context) {
 		},
 	})
 }
+
+func (h *ImageHandler) ListImagesSimilar(c *gin.Context) {
+	var limit, offset int
+	var targetID int64
+	var err error
+	if c.Query("limit") != "" {
+		limit, err = strconv.Atoi(c.Query("limit"))
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid limit"})
+			return
+		}
+	}
+
+	if c.Query("offset") != "" {
+		offset, err = strconv.Atoi(c.Query("offset"))
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid offset"})
+			return
+		}
+	}
+
+	targetIDStr := c.Param("id")
+	if targetIDStr == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "empty id"})
+		return
+	}
+
+	targetID, err = strconv.ParseInt(targetIDStr, 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
+
+	images, total, err := h.ImageService.GetClosestImage(c.Request.Context(), targetID, limit, offset)
+	if err != nil {
+		c.JSON(merrors.ToHTTPStatus(err), err.Error())
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"images": images,
+		"meta": models.Pagination{
+			Total:  total,
+			Limit:  limit,
+			Offset: offset,
+		},
+	})
+}

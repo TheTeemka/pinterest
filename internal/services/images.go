@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"log/slog"
 	"mime/multipart"
 	"strconv"
 
@@ -47,12 +48,18 @@ func (s *ImageService) UploadImage(ctx context.Context, userID int64, file multi
 		return "", err
 	}
 
+	hash, err := utils.ComputeAllStructureHashes(bytes.NewReader(data))
+	if err != nil {
+		return "", err
+	}
+
 	err = s.imageMetadataRepo.Create(ctx, &models.ImageMetadataModel{
-		UserID:     userID,
-		Key:        key,
-		Height:     h,
-		Width:      w,
-		BgHexColor: c,
+		UserID:         userID,
+		Key:            key,
+		Height:         h,
+		Width:          w,
+		BgHexColor:     c,
+		PerceptionHash: utils.HashToBitString(hash),
 	})
 
 	if err != nil {
@@ -124,4 +131,35 @@ func imageStats(data []byte) (int, int, string, error) {
 	}
 
 	return width, height, utils.ColorToHex(color), nil
+}
+
+func (s *ImageService) GetClosestImage(ctx context.Context, targetImageID int64, limit, offset int) ([]*models.ImageMetadataResponse, int64, error) {
+	if limit == 0 {
+		limit = 10
+	}
+	total, err := s.imageMetadataRepo.GetTotal(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	targetImage, err := s.imageMetadataRepo.GetImageByID(ctx, targetImageID)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	slog.Info("Target image pHash", "pHash", targetImage.PerceptionHash)
+
+	images, err := s.imageMetadataRepo.GetListClosestTo(ctx, targetImage.PerceptionHash, limit, offset)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	imageRes := make([]*models.ImageMetadataResponse, 0, len(images))
+	for _, image := range images {
+		imageRes = append(imageRes, image.ToResponse(
+			s.imageStorage.ConstructURL(image.Key),
+		))
+	}
+
+	return imageRes, total, nil
 }
